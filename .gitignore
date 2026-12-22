@@ -1,0 +1,89 @@
+# =============================================================================
+# R
+# =============================================================================
+
+.Rhistory
+.RData
+.Ruserdata
+.Rproj.user/
+
+
+# =============================================================================
+# renv
+# =============================================================================
+
+renv/library/
+renv/staging/
+renv/python/
+renv/sandbox/
+
+# Keep these tracked:
+# renv.lock
+# renv/activate.R
+# .Rprofile
+
+
+# =============================================================================
+# Environment / secrets
+# =============================================================================
+
+.env
+.env.*
+!.env.example
+
+
+# =============================================================================
+# VS Code
+# =============================================================================
+
+.vscode/
+
+
+# =============================================================================
+# Generated simulation data
+# =============================================================================
+
+simulation/**/data/raw/*
+simulation/**/data/processed/*
+simulation/**/data/output/*
+
+# Allow placeholder files so empty directories can remain in Git
+!simulation/**/data/raw/.gitkeep
+!simulation/**/data/processed/.gitkeep
+!simulation/**/data/output/.gitkeep
+
+
+# =============================================================================
+# Diagnostics / temporary output
+# =============================================================================
+
+simulation/**/diagnostics/plots/*
+simulation/**/diagnostics/tables/*
+
+!simulation/**/diagnostics/plots/.gitkeep
+!simulation/**/diagnostics/tables/.gitkeep
+
+
+# =============================================================================
+# OS files
+# =============================================================================
+
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+
+# =============================================================================
+# Temporary files
+# =============================================================================
+
+*.tmp
+*.temp
+*.bak
+~*
+
+# Old/deprecated project artifacts
+documentation/OLD- DELETE/
+
+# R serialized model/data artifacts
+*.rds
