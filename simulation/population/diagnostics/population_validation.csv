@@ -1,0 +1,112 @@
+category,check,violations,status
+Primary keys,geography duplicate primary keys,0,PASS
+Primary keys,geography missing primary keys,0,PASS
+Primary keys,accounts duplicate primary keys,0,PASS
+Primary keys,accounts missing primary keys,0,PASS
+Primary keys,policy_terms duplicate primary keys,0,PASS
+Primary keys,policy_terms missing primary keys,0,PASS
+Primary keys,households duplicate primary keys,0,PASS
+Primary keys,households missing primary keys,0,PASS
+Primary keys,household_members duplicate primary keys,0,PASS
+Primary keys,household_members missing primary keys,0,PASS
+Primary keys,drivers duplicate primary keys,0,PASS
+Primary keys,drivers missing primary keys,0,PASS
+Primary keys,vehicles duplicate primary keys,0,PASS
+Primary keys,vehicles missing primary keys,0,PASS
+Primary keys,household_characteristics duplicate primary keys,0,PASS
+Primary keys,household_characteristics missing primary keys,0,PASS
+Primary keys,policy_characteristics duplicate primary keys,0,PASS
+Primary keys,policy_characteristics missing primary keys,0,PASS
+Primary keys,vehicle_coverage duplicate primary keys,0,PASS
+Primary keys,vehicle_coverage missing primary keys,0,PASS
+Primary keys,Duplicate account-policy-year combinations,0,PASS
+Referential integrity,Accounts without valid census tracts,0,PASS
+Referential integrity,Account geography inconsistencies,0,PASS
+Referential integrity,Policies without valid accounts,0,PASS
+Referential integrity,Households without valid accounts,0,PASS
+Referential integrity,Accounts without households,0,PASS
+Referential integrity,Members without valid households,0,PASS
+Referential integrity,Drivers without valid household members,0,PASS
+Referential integrity,Drivers without valid policy terms,0,PASS
+Referential integrity,Vehicles without valid policy terms,0,PASS
+Referential integrity,Vehicles with incorrect ZIP codes,0,PASS
+Temporal consistency,Invalid account entry or exit years,0,PASS
+Temporal consistency,Missing expected account-policy years,0,PASS
+Temporal consistency,Policies outside account active years,0,PASS
+Temporal consistency,Invalid policy calendar years,0,PASS
+Temporal consistency,Incorrect policy effective dates,0,PASS
+Temporal consistency,Incorrect policy expiration dates,0,PASS
+Temporal consistency,Invalid policy term durations,0,PASS
+Temporal consistency,Household active years inconsistent with accounts,0,PASS
+Temporal consistency,Member active years inconsistent with households,0,PASS
+Household composition,Households with incorrect member counts,0,PASS
+Household composition,Households without exactly one householder,0,PASS
+Household composition,Households with multiple spouses,0,PASS
+Household composition,Nonfamily households containing spouses,0,PASS
+Household composition,Invalid member ages at entry,0,PASS
+Household composition,Underage householders,0,PASS
+Drivers,Drivers below minimum driving age,0,PASS
+Drivers,Driver ages inconsistent with household members,0,PASS
+Drivers,Drivers outside household member active years,0,PASS
+Drivers,Driver IDs associated with multiple members,0,PASS
+Drivers,Driver IDs associated with multiple accounts,0,PASS
+Drivers,driving_skill outside valid range,0,PASS
+Drivers,driving_skill changes across policy years,0,PASS
+Drivers,risk_taking outside valid range,0,PASS
+Drivers,risk_taking changes across policy years,0,PASS
+Drivers,attention_level outside valid range,0,PASS
+Drivers,attention_level changes across policy years,0,PASS
+Drivers,night_driving_propensity outside valid range,0,PASS
+Drivers,night_driving_propensity changes across policy years,0,PASS
+Vehicles,Vehicle policies without active drivers,0,PASS
+Vehicles,Vehicles with negative ages,0,PASS
+Vehicles,Vehicles with nonpositive values,0,PASS
+Vehicles,Vehicles with nonpositive annual mileage,0,PASS
+Vehicles,Vehicle IDs associated with multiple accounts,0,PASS
+Vehicles,Vehicles with inconsistent acquisition years,0,PASS
+Vehicles,Vehicle acquisition years inconsistent with first observation,0,PASS
+Vehicles,Vehicles reappearing after a policy-year gap,0,PASS
+Vehicles,Incorrect longitudinal vehicle aging,0,PASS
+Vehicles,Retained vehicles increasing in value,0,PASS
+Vehicles,Retained vehicles improving in condition,0,PASS
+Vehicles,repair_complexity outside valid range,0,PASS
+Vehicles,parts_cost_level outside valid range,0,PASS
+Vehicles,occupant_protection outside valid range,0,PASS
+Vehicles,vehicle_condition outside valid range,0,PASS
+Vehicles,body_type changes across policy years,0,PASS
+Vehicles,vehicle_use changes across policy years,0,PASS
+Vehicles,performance_class changes across policy years,0,PASS
+Vehicles,safety_class changes across policy years,0,PASS
+Vehicles,repair_complexity changes across policy years,0,PASS
+Vehicles,parts_cost_level changes across policy years,0,PASS
+Vehicles,occupant_protection changes across policy years,0,PASS
+Characteristic completeness,Missing household characteristics,0,PASS
+Characteristic completeness,Extra household characteristic records,0,PASS
+Characteristic completeness,Missing policy characteristics,0,PASS
+Characteristic completeness,Extra policy characteristic records,0,PASS
+Characteristic completeness,Missing vehicle coverage records,0,PASS
+Characteristic completeness,Extra vehicle coverage records,0,PASS
+Characteristic validity,Nonpositive household incomes,0,PASS
+Characteristic validity,Invalid employment statuses,0,PASS
+Characteristic validity,Invalid homeownership indicators,0,PASS
+Characteristic validity,Credit scores outside valid range,0,PASS
+Characteristic validity,Invalid payment plans,0,PASS
+Characteristic validity,Invalid autopay indicators,0,PASS
+Characteristic validity,Invalid multi-policy indicators,0,PASS
+Characteristic validity,Invalid full coverage indicators,0,PASS
+Characteristic validity,Invalid liability limits,0,PASS
+Characteristic validity,Paid-in-full policies with autopay,0,PASS
+Missing values,geography missing values,0,PASS
+Missing values,accounts missing values,0,PASS
+Missing values,policy_terms missing values,0,PASS
+Missing values,households missing values,0,PASS
+Missing values,household_members missing values,0,PASS
+Missing values,drivers missing values,0,PASS
+Missing values,vehicles missing values,0,PASS
+Missing values,household_characteristics missing values,0,PASS
+Missing values,policy_characteristics missing values,0,PASS
+Missing values,vehicle_coverage missing values,0,PASS
+Modeling readiness,Change in vehicle row count after joins,0,PASS
+Modeling readiness,Duplicate modeling observation keys,0,PASS
+Modeling readiness,Missing modeling population values,0,PASS
+Modeling readiness,Modeling observations without drivers,0,PASS
