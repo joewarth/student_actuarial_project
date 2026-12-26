@@ -87,3 +87,8 @@ documentation/OLD- DELETE/
 
 # R serialized model/data artifacts
 *.rds
+
+.Renviron
+*.sqlite
+*.sqlite3
+*.db
