@@ -265,7 +265,7 @@ ohio_tract_geometry <- tracts(
 
     # TIGER land area is square meters.
     land_area_sqmi =
-      as.numeric(ALAND) / 2,589,988.110336,
+      as.numeric(ALAND) / 2589988.110336,
 
     geometry
   )
