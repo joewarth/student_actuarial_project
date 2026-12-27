@@ -87,6 +87,8 @@ documentation/OLD- DELETE/
 
 # R serialized model/data artifacts
 *.rds
+student_data/data/
+!student_data/templates/model/incumbent/incumbent_ols_model.rds
 
 .Renviron
 *.sqlite
