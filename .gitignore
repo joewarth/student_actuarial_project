@@ -92,3 +92,4 @@ documentation/OLD- DELETE/
 *.sqlite
 *.sqlite3
 *.db
+student_package/
