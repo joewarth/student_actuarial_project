@@ -19,8 +19,10 @@ package_root <- here("student_package")
 # Only these directories are populated from shared instructor-prepared templates.
 # Output folders are created empty. The data folder is populated ONLY from the
 # two specifically approved SQLite files; the instructor baseline stays private.
+# The finished incumbent model and exhibit are common, frozen artifacts.
+# Students inherit the reference training script but do not have to run it.
 template_folders <- c("indications/R", "indications/workbooks",
-                      "model/R", "model/incumbent")
+                      "model/R", "model/sql", "model/incumbent")
 package_folders <- c("data", template_folders, "indications/output", "model/output")
 
 check <- function(condition, message) {
@@ -74,6 +76,14 @@ if (!file.exists(readme_source)) {
     "- `data/history.sqlite`: Historical experience through Policy Year 4.",
     "- `data/year5_features.sqlite`: Feature-only prospective evaluation data.",
     "",
+    "## Inherited incumbent model",
+    "",
+    "- `model/incumbent/incumbent_ols_model.rds`: Fitted rating model and fixed factors.",
+    "- `model/incumbent/incumbent_pricing_exhibit.csv`: Completed baseline pricing exhibit.",
+    "- `model/R/02_fit_incumbent_model.R`: Example of how the incumbent was trained.",
+    "",
+    "The incumbent is already fitted. You do not need to refit it.",
+    "",
     "## Workflow",
     "",
     "1. Complete the actuarial indication in `indications/`.",
@@ -84,11 +94,64 @@ if (!file.exists(readme_source)) {
   ), readme_source)
 }
 
+# The incumbent is built once by the instructor. Both of these exact artifacts
+# are required, and must be identical in every issued student package.
+approved_model_artifacts <- c(
+  "model/incumbent/incumbent_ols_model.rds",
+  "model/incumbent/incumbent_pricing_exhibit.csv"
+)
+model_sources <- file.path(template_root, approved_model_artifacts)
+
+check(all(file.exists(model_sources)),
+      paste("Stage the fitted incumbent model and completed pricing exhibit in",
+            file.path(template_root, "model/incumbent"), "before packaging."))
+check(file.exists(file.path(template_root, "model/R/02_fit_incumbent_model.R")),
+      "The inherited incumbent training script must be included as reference code.")
+
+# Validate the compact model and its factor table before distributing them.
+incumbent_model <- readRDS(model_sources[1L])
+pricing_exhibit <- read.csv(model_sources[2L], stringsAsFactors = FALSE)
+
+settings <- incumbent_model$training_parameters
+check(is.list(settings) &&
+        isTRUE(settings$first_policy_year == 1L) &&
+        isTRUE(settings$last_policy_year == 3L) &&
+        identical(settings$loss_evaluation_date, "2024-12-31"),
+      "Incumbent is fitted to the common Years 1-3 baseline valuation.")
+check(isTRUE(incumbent_model$number_of_bands == 100L) &&
+        length(incumbent_model$score_cutoffs) == 99L &&
+        all(is.finite(incumbent_model$score_cutoffs)) &&
+        all(diff(incumbent_model$score_cutoffs) > 0),
+      "Incumbent contains the 99 fixed score cutoffs for 100 bands.")
+
+band_factors <- incumbent_model$band_factors
+check(is.data.frame(band_factors) &&
+        all(c("risk_band", "model_risk_score_factor") %in% names(band_factors)) &&
+        identical(as.integer(band_factors$risk_band), 1:100) &&
+        all(is.finite(band_factors$model_risk_score_factor)) &&
+        all(band_factors$model_risk_score_factor > 0) &&
+        all(diff(band_factors$model_risk_score_factor) > 0),
+      "Incumbent includes 100 positive and increasing rating factors.")
+
+check(all(c("risk_band", "earned_car_years", "vehicle_terms",
+            "model_risk_score_factor") %in% names(pricing_exhibit)) &&
+        identical(as.integer(pricing_exhibit$risk_band), 1:100) &&
+        all(is.finite(pricing_exhibit$earned_car_years)) &&
+        all(pricing_exhibit$earned_car_years > 0) &&
+        isTRUE(all.equal(pricing_exhibit$model_risk_score_factor,
+                         band_factors$model_risk_score_factor,
+                         tolerance = 1e-10)) &&
+        isTRUE(sum(pricing_exhibit$vehicle_terms) == incumbent_model$training_vehicle_terms) &&
+        abs(weighted.mean(pricing_exhibit$model_risk_score_factor,
+                          pricing_exhibit$earned_car_years) - 1) < 1e-8,
+      "Pricing exhibit matches the fitted model and normalized baseline factors.")
+
+cat("PASS | Common frozen incumbent model and pricing exhibit\n")
+
 # Collect only student-facing template file types from explicitly allowed
-# subdirectories. In particular, do not export arbitrary RDS, SQLite, CSV,
-# credential or environment files from the instructor working directories.
-# Extend this list deliberately later if an approved model artifact requires it.
-allowed_extensions <- c("r", "rmd", "qmd", "md", "txt", "xlsx", "xlsm",
+# subdirectories. The two exact approved incumbent files are exceptions;
+# do not allow arbitrary RDS, CSV, SQLite, credential or environment files.
+allowed_extensions <- c("r", "rmd", "qmd", "sql", "md", "txt", "xlsx", "xlsm",
                         "pdf", "docx", "html", "png", "jpg", "jpeg")
 
 template_relative_paths <- "README.md"
@@ -98,9 +161,11 @@ for (folder in template_folders) {
                       all.files = FALSE, include.dirs = FALSE)
   if (length(files)) {
     files <- files[!dir.exists(file.path(src_dir, files))]
-    check(all(tolower(tools::file_ext(files)) %in% allowed_extensions),
+    relative_paths <- file.path(folder, files)
+    check(all(tolower(tools::file_ext(files)) %in% allowed_extensions |
+                relative_paths %in% approved_model_artifacts),
           paste("Unexpected file type in shared template folder", folder))
-    template_relative_paths <- c(template_relative_paths, file.path(folder, files))
+    template_relative_paths <- c(template_relative_paths, relative_paths)
   }
 }
 template_sources <- file.path(template_root, template_relative_paths)
@@ -213,4 +278,6 @@ cat("Existing identical files reused:", sum(copy_plan$status == "unchanged"), "\
 cat("Shared template files supplied:", length(template_relative_paths), "\n")
 cat("Template staging area:", template_root, "\n")
 cat("Student packages:", package_root, "\n")
+cat("Every group received the same fitted incumbent and pricing exhibit.\n")
+cat("The incumbent training code is included for reference; refitting is not required.\n")
 cat("No instructor-only data or simulation scripts were copied.\n")
