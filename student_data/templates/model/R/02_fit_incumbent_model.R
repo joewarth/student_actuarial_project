@@ -48,6 +48,18 @@ check(all(is.finite(modeling_data$earned_exposure) &
 check(all(is.finite(modeling_data$reported_incurred_loss) &
             modeling_data$reported_incurred_loss >= 0),
       "Invalid reported incurred loss.")
+check(identical(attr(modeling_data, "target_definition"), "ultimate_trended_pure_premium") &&
+        is.data.frame(attr(modeling_data, "actuarial_factors")) &&
+        all(c("ultimate_incurred_loss", "ultimate_trended_incurred_loss",
+              "ultimate_trended_pure_premium") %in% names(modeling_data)),
+      "Rebuild the baseline modeling dataset using completed actuarial selections.")
+check(all(is.finite(modeling_data$ultimate_trended_incurred_loss) &
+            modeling_data$ultimate_trended_incurred_loss >= 0) &&
+        all(is.finite(modeling_data$ultimate_trended_pure_premium) &
+            modeling_data$ultimate_trended_pure_premium >= 0) &&
+        all(abs(modeling_data$ultimate_trended_pure_premium * modeling_data$earned_exposure -
+                modeling_data$ultimate_trended_incurred_loss) < 0.005),
+      "Invalid ultimate, trended modeling target.")
 
 # =============================================================================
 # 1. Explicitly select the incumbent rating characteristics
@@ -158,15 +170,14 @@ fit_data <- apply_preprocessing(rating_data, preprocessing)
 # =============================================================================
 
 # The incumbent intentionally uses ordinary, unweighted least squares.
-# The target is observed reported incurred loss per earned car-year.
-# Loss development, trend and overall rate-level calibration come later.
+# The target is ultimate, prospectively trended incurred loss per earned car-year.
+# Overall rate-level calibration comes later.
 # Large losses and short-exposure terms are retained without capping.
 # Negative predictions are permitted for ranking; they are not quoted premiums.
 
-fit_data$reported_pure_premium <-
-  modeling_data$reported_incurred_loss / modeling_data$earned_exposure
+fit_data$ultimate_trended_pure_premium <- modeling_data$ultimate_trended_pure_premium
 
-model_formula <- reformulate(rating_fields, response = "reported_pure_premium")
+model_formula <- reformulate(rating_fields, response = "ultimate_trended_pure_premium")
 
 ols_fit <- lm(
   model_formula,
@@ -247,8 +258,10 @@ check(setequal(risk_band, seq_len(n_bands)), "Not all 100 risk bands are populat
 # Final premium = actuarially selected base rate * model_risk_score_factor.
 # Actual loss-cost relativity is measured against overall baseline pure premium.
 
-overall_actual_pure_premium <-
+overall_reported_pure_premium <-
   sum(modeling_data$reported_incurred_loss) / sum(modeling_data$earned_exposure)
+overall_actual_pure_premium <-
+  sum(modeling_data$ultimate_trended_incurred_loss) / sum(modeling_data$earned_exposure)
 overall_predicted_pure_premium <-
   weighted.mean(ols_score, modeling_data$earned_exposure)
 
@@ -261,6 +274,8 @@ pricing_exhibit <- modeling_data |>
     earned_exposure,
     reported_claim_count,
     reported_incurred_loss,
+    ultimate_incurred_loss,
+    ultimate_trended_incurred_loss,
     ols_score = ols_score
   ) |>
   group_by(risk_band) |>
@@ -269,11 +284,14 @@ pricing_exhibit <- modeling_data |>
     earned_car_years = sum(earned_exposure),
     reported_claims = sum(reported_claim_count),
     reported_incurred_loss = sum(reported_incurred_loss),
-    actual_frequency = reported_claims / earned_car_years,
-    actual_severity = if_else(reported_claims > 0,
-                              reported_incurred_loss / reported_claims,
-                              NA_real_),
-    actual_pure_premium = reported_incurred_loss / earned_car_years,
+    ultimate_incurred_loss = sum(ultimate_incurred_loss),
+    ultimate_trended_incurred_loss = sum(ultimate_trended_incurred_loss),
+    reported_frequency = reported_claims / earned_car_years,
+    reported_severity = if_else(reported_claims > 0,
+                                reported_incurred_loss / reported_claims,
+                                NA_real_),
+    reported_pure_premium = reported_incurred_loss / earned_car_years,
+    actual_pure_premium = ultimate_trended_incurred_loss / earned_car_years,
     predicted_pure_premium = sum(ols_score * earned_exposure) / earned_car_years,
     .groups = "drop"
   ) |>
@@ -298,7 +316,12 @@ check(sum(pricing_exhibit$reported_claims) ==
       "Risk-band claim counts do not reconcile.")
 check(abs(sum(pricing_exhibit$reported_incurred_loss) -
             sum(modeling_data$reported_incurred_loss)) < 0.005,
-      "Risk-band losses do not reconcile.")
+      "Risk-band reported losses do not reconcile.")
+check(abs(sum(pricing_exhibit$ultimate_incurred_loss) -
+            sum(modeling_data$ultimate_incurred_loss)) < 0.01 &&
+        abs(sum(pricing_exhibit$ultimate_trended_incurred_loss) -
+            sum(modeling_data$ultimate_trended_incurred_loss)) < 0.01,
+      "Risk-band ultimate and trended loss amounts do not reconcile.")
 check(abs(weighted.mean(pricing_exhibit$actual_loss_cost_relativity,
                         pricing_exhibit$earned_car_years) - 1) < 1e-10,
       "Observed loss-cost relativities do not average to 1.00.")
@@ -372,7 +395,10 @@ incumbent_model <- list(
     normalization_constant = normalization_constant,
     reference_period = settings
   ),
-  baseline_reported_pure_premium = overall_actual_pure_premium,
+  target_definition = "ultimate_trended_pure_premium",
+  baseline_reported_pure_premium = overall_reported_pure_premium,
+  baseline_ultimate_trended_pure_premium = overall_actual_pure_premium,
+  actuarial_factors = attr(modeling_data, "actuarial_factors"),
   training_vehicle_terms = nrow(modeling_data),
   aliased_terms = aliased_terms
 )
@@ -393,8 +419,8 @@ cat("Risk bands:", nrow(pricing_exhibit), "\n")
 cat("OLS coefficients:", length(coefficients), "\n")
 cat("Aliased terms:", length(aliased_terms), "\n")
 cat("Negative OLS scores:", sum(ols_score < 0), "\n")
-cat("Actual overall pure premium:",
-    round(overall_actual_pure_premium, 2), "\n")
+cat("Reported overall pure premium:", round(overall_reported_pure_premium, 2), "\n")
+cat("Actual ultimate, trended pure premium:", round(overall_actual_pure_premium, 2), "\n")
 cat("Exposure-weighted mean OLS score:",
     round(overall_predicted_pure_premium, 2), "\n")
 cat("Smallest / largest band sizes:",
@@ -402,7 +428,8 @@ cat("Smallest / largest band sizes:",
 
 print(as.data.frame(pricing_exhibit[c(1:5, 96:100),
                                   c("risk_band", "vehicle_terms", "earned_car_years",
-                                    "reported_claims", "actual_pure_premium",
+                                    "reported_claims", "reported_pure_premium",
+                                    "actual_pure_premium",
                                     "predicted_pure_premium",
                                     "actual_loss_cost_relativity",
                                     "model_risk_score_factor")]),

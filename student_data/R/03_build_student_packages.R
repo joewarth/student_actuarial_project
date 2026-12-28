@@ -7,7 +7,8 @@
 #   Rscript.exe student_data/R/03_build_student_packages.R
 #   Rscript.exe student_data/R/03_build_student_packages.R group_01
 #
-# No simulation outputs, instructor files, or existing student work are changed.
+# Development refreshes replace managed package files with staged versions.
+# Unmanaged files, output folders, and instructor source files are untouched.
 # =============================================================================
 
 library(here)
@@ -16,12 +17,16 @@ database_root <- here("student_data", "data", "sqlite")
 template_root <- here("student_data", "templates")
 package_root <- here("student_package")
 
+# Development mode: refresh changed package files from their approved sources.
+# Set to FALSE before distributing packages to students to protect their work.
+overwrite_existing <- TRUE
+
 # Only these directories are populated from shared instructor-prepared templates.
 # Output folders are created empty. The data folder is populated ONLY from the
 # two specifically approved SQLite files; the instructor baseline stays private.
 # The finished incumbent model and exhibit are common, frozen artifacts.
 # Students inherit the reference training script but do not have to run it.
-template_folders <- c("indications/R", "indications/workbooks",
+template_folders <- c("indications/R", "indications/sql", "indications/workbooks",
                       "model/R", "model/sql", "model/incumbent")
 package_folders <- c("data", template_folders, "indications/output", "model/output")
 
@@ -175,8 +180,8 @@ template_sources <- file.path(template_root, template_relative_paths)
 # =============================================================================
 
 # Preflight every requested group before modifying a package. Repeated runs
-# reuse identical files and add new templates. If an existing file differs,
-# stop instead of overwriting a student's work or an older released database.
+# reuse identical files, copy new files, and refresh differing managed files
+# when overwrite_existing is TRUE.
 copy_plan <- do.call(rbind, lapply(groups, function(group) {
   dest <- file.path(package_root, group)
   data.frame(
@@ -213,11 +218,14 @@ exists <- file.exists(copy_plan$destination)
 if (any(exists)) {
   existing_hashes <- unname(tools::md5sum(copy_plan$destination[exists]))
   conflicts <- which(exists)[is.na(existing_hashes) | existing_hashes != copy_plan$md5[exists]]
-  if (length(conflicts)) {
+  if (length(conflicts) && !overwrite_existing) {
     stop("Existing package files differ from the prepared versions:\n",
          paste(copy_plan$destination[conflicts], collapse = "\n"),
          "\nArchive or move the old package before rebuilding. No files overwritten.",
          call. = FALSE)
+  }
+  if (length(conflicts)) {
+    cat("Development refresh | Existing managed files to overwrite:", length(conflicts), "\n")
   }
 }
 
@@ -233,7 +241,12 @@ for (group in groups) {
 }
 
 copy_verified <- function(source, destination, expected_hash) {
-  if (file.exists(destination)) return("unchanged")
+  replacing <- file.exists(destination)
+  if (replacing) {
+    existing_hash <- unname(tools::md5sum(destination))
+    if (identical(existing_hash, expected_hash)) return("unchanged")
+    check(overwrite_existing, paste("Destination differs:", destination))
+  }
 
   dir.create(dirname(destination), recursive = TRUE, showWarnings = FALSE)
   temp_path <- tempfile("package_", tmpdir = dirname(destination))
@@ -243,9 +256,18 @@ copy_verified <- function(source, destination, expected_hash) {
         paste("Copied", basename(source)))
   check(identical(unname(tools::md5sum(temp_path)), expected_hash),
         paste("Copied file checksum matches", basename(source)))
-  check(!file.exists(destination), paste("Destination remains unused:", destination))
-  check(file.rename(temp_path, destination), paste("Installed", destination))
-  "copied"
+  if (replacing) {
+    # Windows cannot rename over an existing file. Replace it only after the
+    # staged copy has passed its checksum check.
+    check(file.copy(temp_path, destination, overwrite = TRUE),
+          paste("Overwrote", destination, "(close any open workbook or database and retry if locked)"))
+  } else {
+    check(!file.exists(destination), paste("Destination remains unused:", destination))
+    check(file.rename(temp_path, destination), paste("Installed", destination))
+  }
+  check(identical(unname(tools::md5sum(destination)), expected_hash),
+        paste("Installed file checksum matches", destination))
+  if (replacing) "overwritten" else "copied"
 }
 
 copy_plan$status <- vapply(seq_len(nrow(copy_plan)), function(i) {
@@ -273,7 +295,8 @@ cat("\n============================================================\n")
 cat("ALL STUDENT PACKAGES ASSEMBLED AND VERIFIED\n")
 cat("============================================================\n")
 cat("Groups:", length(groups), "\n")
-cat("Files copied:", sum(copy_plan$status == "copied"), "\n")
+cat("New files copied:", sum(copy_plan$status == "copied"), "\n")
+cat("Existing files overwritten:", sum(copy_plan$status == "overwritten"), "\n")
 cat("Existing identical files reused:", sum(copy_plan$status == "unchanged"), "\n")
 cat("Shared template files supplied:", length(template_relative_paths), "\n")
 cat("Template staging area:", template_root, "\n")
