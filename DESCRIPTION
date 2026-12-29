@@ -1,0 +1,21 @@
+Package: studentActuarialProject
+Type: Project
+Title: Personal Auto Actuarial Pricing Project
+Version: 1.0.0
+Description: Synthetic population simulation, actuarial indications,
+    class preparation, and insurance pricing model evaluation.
+Encoding: UTF-8
+Imports:
+    renv,
+    DBI,
+    RSQLite,
+    dplyr,
+    lubridate,
+    openxlsx,
+    purrr,
+    readr,
+    readxl,
+    sf,
+    tidycensus,
+    tidyr,
+    tigris

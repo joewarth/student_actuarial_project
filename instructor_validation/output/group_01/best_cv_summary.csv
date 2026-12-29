@@ -1,5 +1,0 @@
-"metric","value"
-"mean_fold_ordered_gini",0.168092803530596
-"pooled_oof_ordered_gini",0.167891820035584
-"pooled_oof_absolute_incumbent",0.31652610869203
-"pooled_oof_absolute_challenger",0.326083339033959
