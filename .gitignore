@@ -40,31 +40,6 @@ renv/sandbox/
 
 
 # =============================================================================
-# Generated simulation data
-# =============================================================================
-
-simulation/**/data/raw/*
-simulation/**/data/processed/*
-simulation/**/data/output/*
-
-# Allow placeholder files so empty directories can remain in Git
-!simulation/**/data/raw/.gitkeep
-!simulation/**/data/processed/.gitkeep
-!simulation/**/data/output/.gitkeep
-
-
-# =============================================================================
-# Diagnostics / temporary output
-# =============================================================================
-
-simulation/**/diagnostics/plots/*
-simulation/**/diagnostics/tables/*
-
-!simulation/**/diagnostics/plots/.gitkeep
-!simulation/**/diagnostics/tables/.gitkeep
-
-
-# =============================================================================
 # OS files
 # =============================================================================
 
@@ -82,16 +57,9 @@ Desktop.ini
 *.bak
 ~*
 
-# Old/deprecated project artifacts
-documentation/OLD- DELETE/
-
 # R serialized model/data artifacts
 *.rds
-student_data/data/
-!student_data/templates/model/incumbent/incumbent_ols_model.rds
-
 .Renviron
 *.sqlite
 *.sqlite3
 *.db
-student_package/
