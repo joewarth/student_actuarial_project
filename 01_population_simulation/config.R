@@ -1,9 +1,9 @@
-# Population simulation settings. The current scaffold run is still empty.
+# Population simulation settings.
 # After restarting it once, change mode to "resume" for subsequent initialization.
 
 list(
-  mode = "resume",
-  version = "20261229_v1",
+  mode = "new",
+  version = "",
   input_versions = character(),
   parameters = list(
     state = "OH",
